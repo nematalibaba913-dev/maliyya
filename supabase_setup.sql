@@ -87,3 +87,24 @@ create policy "app_kv_own" on public.app_kv
 
 revoke all on public.app_kv from anon;
 grant select, insert, update, delete on public.app_kv to authenticated;
+
+-- ─────────────────────────────────────────────────────────────
+-- 3) InputPad kateqoriya sıralaması: xərc kateqoriyalarının say siyahısı
+--    (yalnız kateqoriya adı və say qaytarır; anonim çağıra bilər)
+-- ─────────────────────────────────────────────────────────────
+create or replace function public.xerc_cat_counts()
+returns table(kateqoriya text, n bigint)
+language sql stable security definer set search_path = public as $$
+  select c as kateqoriya, count(*)::bigint as n from (
+    select e->>'Kateqoriya' as c
+    from public.app_kv k,
+         jsonb_array_elements(case when k.key = 'gelirxerc_cache' and k.value is not null and left(k.value,1) = '[' then k.value::jsonb else '[]'::jsonb end) e
+    where e->>'Emeliyyat' = 'Xərc'
+    union all
+    select kateqoriya from public.inbox where emeliyyat = 'Xərc' and status = 'new'
+  ) t
+  where c is not null and c <> ''
+  group by c
+$$;
+revoke all on function public.xerc_cat_counts() from public;
+grant execute on function public.xerc_cat_counts() to anon, authenticated;
