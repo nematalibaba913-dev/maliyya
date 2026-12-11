@@ -377,8 +377,7 @@ function principalBalance(cr){
 function fmt(n){ return new Intl.NumberFormat('az-AZ',{minimumFractionDigits:0,maximumFractionDigits:0}).format(n)+' ₼'; }
 function fmtDate(d){
   if(!d || isNaN(d)) return '—';
-  const months = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avqust','sentyabr','oktyabr','noyabr','dekabr'];
-  return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+  return String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + d.getFullYear();
 }
 function fmtDateInput(d){ return d.toISOString().split('T')[0]; }
 
@@ -448,7 +447,7 @@ function buildCard(cr){
     ? [...cr.payments].reverse().map((p,ri)=>{
         const realIdx = (cr.payments.length-1-ri);
         return `<div class="hist-item">
-          <span class="hist-date">${p.date}</span>
+          <span class="hist-date">${fmtDate(new Date(p.date))}</span>
           <span class="hist-amt">${fmt(p.amount)}</span>
           <button class="hist-del" onclick="deletePayment('${cr.id}',${realIdx})">-</button>
         </div>`;
@@ -917,7 +916,7 @@ function promptEditLog(idx){
 }
 // ?? INIT
 document.getElementById('today-date').textContent =
-  new Date().toLocaleDateString('az-AZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  (()=>{const n=new Date();return String(n.getDate()).padStart(2,'0')+'.'+String(n.getMonth()+1).padStart(2,'0')+'.'+n.getFullYear();})();
 
 (function(){
   const t = localStorage.getItem('page_theme_credits') || localStorage.getItem('kredit_theme') || 'light';

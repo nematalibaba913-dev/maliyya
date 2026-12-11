@@ -240,6 +240,7 @@ const INCOME_TYPES = new Set(['borc-aldim','mene-qaytardi']);
 // Xərc transfer növləri (balans azalır)
 const EXPENSE_TYPES = new Set(['borc-verdim','qaytardim']);
 
+function dmy(s){ const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'.'+m[2]+'.'+m[1] : (s||''); }
 function fmt(n){return new Intl.NumberFormat('az-AZ',{minimumFractionDigits:0,maximumFractionDigits:2}).format(n)+' ₼';}
 
 // ── STATE (localStorage + IndexedDB) ──────────────────
@@ -448,7 +449,7 @@ function renderAll(){
         <span class="tr-badge ${t.type}">${LABELS[t.type]||t.type}</span>
         <div class="tr-info">
           <div class="tr-name">${t.note||'—'}</div>
-          <div class="tr-meta">${t.date}</div>
+          <div class="tr-meta">${dmy(t.date)}</div>
         </div>
         <div class="tr-right">
           <div class="tr-amt ${cardClass}">${sign}${fmt((t.paid||0)>0 && !t.done ? remaining : t.amount)}</div>
@@ -508,7 +509,7 @@ function renderLog(){
     const isIncome = (r.type||'').toLowerCase().startsWith('g');
     const color = isIncome ? 'var(--green)' : 'var(--red)';
     return `<tr>
-      <td style="padding:8px;">${r.date||'—'}</td>
+      <td style="padding:8px;">${r.date?dmy(r.date):'—'}</td>
       <td style="padding:8px;"><span style="padding:4px 8px;border-radius:10px;background:${color}20;color:${color};font-weight:700;font-size:11px;">${r.type||''}</span></td>
       <td style="padding:8px;">${r.note||''}</td>
       <td style="padding:8px;">${fmt(r.amount||0)}</td>

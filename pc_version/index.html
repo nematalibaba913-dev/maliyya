@@ -91,33 +91,34 @@ html,body{
 
 /* PROFILE */
 .profile-block{
-  display:flex;flex-direction:column;align-items:center;
-  margin-bottom:36px;
+  display:grid;grid-template-columns:auto auto;column-gap:12px;row-gap:0;
+  align-items:center;justify-content:center;
+  margin-bottom:28px;
   animation:up 0.65s ease both;
 }
 .avatar-ring{
-  width:144px;height:144px;
+  width:38px;height:38px;grid-row:1 / span 2;
   border-radius:50%;
-  padding:3px;
+  padding:1.5px;
   background:linear-gradient(135deg, rgba(139,127,255,0.6), rgba(79,163,255,0.6));
-  margin-bottom:16px;
-  box-shadow:0 0 32px rgba(139,127,255,0.2);
+  margin-bottom:0;
+  box-shadow:0 0 12px rgba(139,127,255,0.2);
 }
 .avatar-ring img{
   width:100%;height:100%;
   border-radius:50%;
   object-fit:cover;
   display:block;
-  border:2px solid var(--bg);
+  border:1px solid var(--bg);
 }
 .profile-name{
   font-size:18px;font-weight:700;
   color:var(--text);letter-spacing:-0.2px;
-  margin-bottom:4px;
+  margin-bottom:2px;line-height:1.2;
 }
 .profile-date{
   font-size:11px;color:var(--dim);font-weight:500;
-  letter-spacing:0.4px;
+  letter-spacing:0.4px;line-height:1.2;
 }
 
 /* BALANCE CARD */
@@ -381,7 +382,7 @@ html,body{
   var days   = ['Bazar','Bazar ertəsi','Çərşənbə axşamı','Çərşənbə','Cümə axşamı','Cümə','Şənbə'];
   var now    = new Date();
   document.getElementById('today-date').textContent =
-    days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+    days[now.getDay()] + ', ' + String(now.getDate()).padStart(2,'0') + '.' + String(now.getMonth()+1).padStart(2,'0') + '.' + now.getFullYear();
 
   // Formatla
   function fmt(n){

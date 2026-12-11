@@ -956,6 +956,12 @@ function buildRows(raw){
   console.log('Yüklənən sətir sayı:', ALL.length);
   if(ALL[0]) console.log('İlk işlənmiş sətir:', JSON.stringify(ALL[0]));
 
+  // Səhifə açılanda cari ay seçilir (istifadəçi sonradan "Hamısı"nı seçə bilər)
+  if(!window.__monthInit){
+    window.__monthInit = true;
+    const n = new Date();
+    selMonths.add(`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`);
+  }
   buildFilters();
   applyFilters();
 }
@@ -979,7 +985,11 @@ function buildFilters(){
   const monthKeys = [...new Set(
     ALL.filter(r=>r.year&&r.month)
        .map(r=>`${r.year}-${String(r.month).padStart(2,'0')}`)
-  )].sort();
+  )];
+  { const n = new Date(), ck = `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;
+    if(!monthKeys.includes(ck)) monthKeys.push(ck); }
+  selMonths.forEach(k => { if(!monthKeys.includes(k)) monthKeys.push(k); });
+  monthKeys.sort();
 
   const MON_FULL = ['Yan','Fev','Mar','Apr','May','İyn','İyl','Avq','Sen','Okt','Noy','Dek'];
   const ms = document.getElementById('month-slicer');
@@ -987,7 +997,7 @@ function buildFilters(){
 
   // "Hamısı" düyməsi
   const allBtn = document.createElement('button');
-  allBtn.className = 'sl-btn active';
+  allBtn.className = 'sl-btn' + (selMonths.size===0 ? ' active' : '');
   allBtn.id = 'month-all';
   allBtn.textContent = 'Hamısı';
   allBtn.onclick = () => { selMonths.clear(); buildFilters(); applyFilters(); };
@@ -1005,7 +1015,7 @@ function buildFilters(){
   });
 
   // Kateqoriya dropdown — seçilmiş növə görə filter et
-  const catSource = selType === 'all' ? ALL : ALL.filter(r => r.type === selType);
+  const catSource = ALL.filter(r => r.type === 'xerc');   // kateqoriya filteri yalnız xərc kateqoriyalarını göstərir
   const cats = [...new Set(catSource.map(r=>r.category))].sort();
   const list = document.getElementById('cat-dropdown-list');
   if(list){
@@ -1139,7 +1149,10 @@ function renderKPI(){
   // Borc əməliyyatları artıq Gəlir/Xərc kimi mf_transactions-dadır
   // mf_transfers-dan əlavə hesablama lazım deyil — ikiqat sayılma riski aradan qalxır
   // Borc logu əməliyyatları xalis balansa daxildir (inc/exp-də artıq var)
-  const bal = openingBalance + inc - exp;
+  // Xalis balans slicerdən asılı deyil: həmişə bütün əməliyyatlar üzrə hazırkı qalıq
+  const allInc = ALL.filter(r=>r.type==='gelir').reduce((s,r)=>s+r.amount,0);
+  const allExp = ALL.filter(r=>r.type==='xerc' ).reduce((s,r)=>s+r.amount,0);
+  const bal = openingBalance + allInc - allExp;
   const ic  = nonTr.filter(r=>r.type==='gelir').length;
   const ec  = nonTr.filter(r=>r.type==='xerc').length;
 
@@ -1153,7 +1166,7 @@ function renderKPI(){
   $('k-balance', (bal>=0?'+':'') + fmt(bal));
   document.getElementById('kpi-bal').className = 'kpi ' + (bal>=0 ? 'blue' : 'red');
 
-  $('k-bal-pct', inc>0 ? `gəlirin ${Math.round(((inc-exp)/inc)*100)}%-i qaldı` : '—');
+  $('k-bal-pct', allInc>0 ? `gəlirin ${Math.round(((allInc-allExp)/allInc)*100)}%-i qaldı` : '—');
 
   // Orta aylıq — yalnız gelirxerc mənbəyi (kredit və borc logu xaric)
   const onlyGX = nonTr.filter(r=>r.source!=='credit_log'&&r.source!=='borc_log');
@@ -1327,9 +1340,7 @@ function fmtAzDate(ds){
   try{
     const dt = new Date(ds);
     if(isNaN(dt)) return ds;
-    const months = ['yan','fev','mar','apr','may','iyn','iyl','avq','sen','okt','noy','dek'];
-    const yy = String(dt.getFullYear()).slice(2);
-    return dt.getDate() + ' ' + months[dt.getMonth()] + ' ' + yy;
+    return String(dt.getDate()).padStart(2,'0') + '.' + String(dt.getMonth()+1).padStart(2,'0') + '.' + dt.getFullYear();
   }catch(e){ return ds; }
 }
 function fmt(n){return new Intl.NumberFormat('az-AZ',{minimumFractionDigits:0,maximumFractionDigits:2}).format(n)+' ₼';}
@@ -1443,7 +1454,7 @@ function renderCharts(){
     sortedDates.forEach(dt => {
       running = Math.round((running + dailyMap[dt]) * 100) / 100;
       const dObj = new Date(dt);
-      cumLbls.push(dObj.getDate() + ' ' + MN[dObj.getMonth()]);
+      cumLbls.push(String(dObj.getDate()).padStart(2,'0') + '.' + String(dObj.getMonth()+1).padStart(2,'0') + '.' + dObj.getFullYear());
       cumVals.push(running);
     });
     const nPts = cumVals.length;

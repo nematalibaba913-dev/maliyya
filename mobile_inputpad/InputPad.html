@@ -95,8 +95,22 @@ function getCats(type) {
   try { savedCats = JSON.parse(localStorage.getItem('mf_cats')||'null'); } catch(e){}
   const key = type === 'Gəlir' ? 'gelir' : 'xerc';
   const base = savedCats ? (savedCats[key] || []) : (type === 'Gəlir' ? DEFAULT_BASE_CAT['Gəlir'] : DEFAULT_BASE_CAT['Xərc']);
-  const list = [...base];
+  let list = [...base];
+  if (type !== 'Gəlir') {
+    // Xərc kateqoriyaları: ən çox istifadə olunanlar yuxarıda (bərabərlikdə əvvəlki sıra saxlanır)
+    let use = {};
+    try { use = JSON.parse(localStorage.getItem('mf_cat_usage_xerc')||'{}') || {}; } catch(e){}
+    list = list.map((c,i)=>({c,i,n:use[c]||0})).sort((a,b)=> b.n-a.n || a.i-b.i).map(x=>x.c);
+  }
   return list;
+}
+
+function bumpCatUsage(cat) {
+  try {
+    const use = JSON.parse(localStorage.getItem('mf_cat_usage_xerc')||'{}') || {};
+    use[cat] = (use[cat]||0) + 1;
+    localStorage.setItem('mf_cat_usage_xerc', JSON.stringify(use));
+  } catch(e){}
 }
 
 let amt = '0';
@@ -180,11 +194,14 @@ function submitTx() {
     status:     'new',
   };
 
+  if (op !== 'Gəlir') bumpCatUsage(cat);
+
   // UI sıfırla
   amt = '0';
   document.getElementById('amountText').textContent = '0';
-  document.getElementById('Kateqoriya').value = '';
   document.getElementById('noteInput').value = '';
+  setOperation(op);   // siyahını yenilə (istifadə sayına görə sıralama)
+  document.getElementById('Kateqoriya').value = '';
 
   if (!_INPUT_ENDPOINT || _INPUT_ENDPOINT === 'BURAYA_WEB_APP_URL_GELECEK') {
     // Endpoint konfiq edilməyib — developer rejimi

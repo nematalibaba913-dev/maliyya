@@ -133,8 +133,7 @@
       if(!d) return '';
       const dt = new Date(d);
       if(isNaN(dt)) return d;
-      const months = ['yan','fev','mar','apr','may','iyn','iyl','avq','sen','okt','noy','dek'];
-      return dt.getDate() + ' ' + months[dt.getMonth()] + ' ' + String(dt.getFullYear()).slice(2);
+      return String(dt.getDate()).padStart(2,'0') + '.' + String(dt.getMonth()+1).padStart(2,'0') + '.' + dt.getFullYear();
     }
 
     function normRow(r){
