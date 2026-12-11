@@ -98,11 +98,28 @@ function getCats(type) {
   let list = [...base];
   if (type !== 'Gəlir') {
     // Xərc kateqoriyaları: ən çox istifadə olunanlar yuxarıda (bərabərlikdə əvvəlki sıra saxlanır)
-    let use = {};
-    try { use = JSON.parse(localStorage.getItem('mf_cat_usage_xerc')||'{}') || {}; } catch(e){}
+    // say = əvvəlki datadan (serverdən) gələn say + bu telefonda ondan sonra seçilənlər
+    let use = {}, seed = {}, loc = {};
+    try { seed = JSON.parse(localStorage.getItem('mf_cat_seed_xerc')||'{}') || {}; } catch(e){}
+    try { loc  = JSON.parse(localStorage.getItem('mf_cat_usage_xerc')||'{}') || {}; } catch(e){}
+    Object.keys(seed).forEach(k => use[k] = (use[k]||0) + seed[k]);
+    Object.keys(loc ).forEach(k => use[k] = (use[k]||0) + loc[k]);
     list = list.map((c,i)=>({c,i,n:use[c]||0})).sort((a,b)=> b.n-a.n || a.i-b.i).map(x=>x.c);
   }
   return list;
+}
+
+function loadCatSeed() {
+  if (!(window.MFDB && MFDB.xercCatCounts)) return;
+  MFDB.xercCatCounts().then(rows => {
+    const seed = {};
+    (rows||[]).forEach(r => { if (r && r.kateqoriya) seed[r.kateqoriya] = Number(r.n)||0; });
+    try {
+      localStorage.setItem('mf_cat_seed_xerc', JSON.stringify(seed));
+      localStorage.removeItem('mf_cat_usage_xerc');   // server sayına artıq daxildir
+    } catch(e){}
+    setOperation(op);
+  }).catch(() => {});
 }
 
 function bumpCatUsage(cat) {
@@ -240,6 +257,7 @@ function init() {
   document.getElementById('expenseBtn').addEventListener('click', function(){ setOperation('X\u0259rc'); });
   document.getElementById('incomeBtn').addEventListener('click', function(){ setOperation('G\u0259lir'); });
   setOperation('X\u0259rc');
+  loadCatSeed();
 }
 document.addEventListener('DOMContentLoaded', init);
 window.addEventListener('gist-ready', init, { once: true });

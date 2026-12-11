@@ -25,6 +25,18 @@
   window.MFAuth = { isConfigured: configured };
 
   window.MFDB = {
+    // Əvvəlki xərc əməliyyatlarının kateqoriya üzrə sayı (yalnız kateqoriya adı və say qaytarır)
+    xercCatCounts: function () {
+      if (!configured()) return Promise.reject(mkErr('Supabase konfiqurasiya olunmayıb', 0));
+      return fetch(String(CFG.url).replace(/\/+$/, '') + '/rest/v1/rpc/xerc_cat_counts', {
+        method: 'POST',
+        headers: { 'apikey': CFG.anonKey, 'Content-Type': 'application/json' },
+        body: '{}'
+      }).then(function (r) {
+        if (!r.ok) throw mkErr('HTTP ' + r.status, r.status);
+        return r.json();
+      });
+    },
     insertInbox: function (tx) {
       if (!configured()) return Promise.reject(mkErr('Supabase konfiqurasiya olunmayıb', 0));
       var row = {
